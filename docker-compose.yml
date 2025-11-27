@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  backend:
+    build: ./job_craft_backend
+    container_name: jobportal-backend
+    ports:
+      - "8082:8082"   # matches backend EXPOSE
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/jobportal?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: "root"
+    depends_on:
+      - db
+    networks:
+      - jobportal-network
+
+  frontend:
+    build: ./job-craft-frontend
+    container_name: jobportal-frontend
+    ports:
+      - "80:80"       # matches frontend EXPOSE
+    depends_on:
+      - backend
+    networks:
+      - jobportal-network
+
+  db:
+    image: mysql:8.0
+    container_name: jobportal-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "root*"
+      MYSQL_DATABASE: jobportal
+    ports:
+      - "3307:3306"   # changed host port to 3307 to avoid conflict
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - jobportal-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot*"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
+
+networks:
+  jobportal-network:
+    driver: bridge
